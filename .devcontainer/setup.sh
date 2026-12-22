@@ -9,6 +9,7 @@ readonly toolchain_dir=/opt/dart-node
 readonly bin_dir=/usr/local/bin
 readonly dart_dir="$toolchain_dir/dart-$DART_VERSION"
 readonly node_dir="$toolchain_dir/node-$NODE_VERSION"
+readonly npm_tools_dir="$toolchain_dir/npm-$NPM_VERSION-cspell-$CSPELL_VERSION"
 readonly profile="export PATH=\"$bin_dir:\$HOME/.pub-cache/bin:\$PATH\""
 export PATH="$bin_dir:$HOME/.pub-cache/bin:$PATH"
 root=()
@@ -52,9 +53,12 @@ install_node() {
     "${root[@]}" tar -xJf "$archive" -C "$node_dir" --strip-components=1 --no-same-owner
   fi
   "${root[@]}" ln -sfn "$node_dir/bin/node" "$bin_dir/node"
-  if [[ "$(npm --version 2>/dev/null || true)" != "$NPM_VERSION" || "$(cspell --version 2>/dev/null || true)" != "$CSPELL_VERSION" ]]; then
-    "${root[@]}" env PATH="$PATH" "$node_dir/bin/npm" install --global --prefix /usr/local "npm@$NPM_VERSION" "cspell@$CSPELL_VERSION"
+  if [[ ! -x "$npm_tools_dir/bin/npm" || ! -x "$npm_tools_dir/bin/cspell" ]]; then
+    "${root[@]}" env PATH="$PATH" "$node_dir/bin/npm" install --global --prefix "$npm_tools_dir" \
+      "npm@$NPM_VERSION" "cspell@$CSPELL_VERSION"
   fi
+  local tool
+  for tool in npm npx cspell; do "${root[@]}" ln -sfn "$npm_tools_dir/bin/$tool" "$bin_dir/$tool"; done
 }
 
 install_system() {
