@@ -1,14 +1,7 @@
 {
   "name": "dart_node",
   "build": {
-    "dockerfile": "Dockerfile",
-    "args": {
-      "DART_VERSION": "3.10.7",
-      "NODE_VERSION": "20.20.0",
-      "NPM_VERSION": "11.8.0",
-      "CSPELL_VERSION": "9.6.0",
-      "COVERAGE_VERSION": "1.15.0"
-    }
+    "dockerfile": "Dockerfile"
   },
   "features": {
     "ghcr.io/devcontainers/features/github-cli:1": {
@@ -27,7 +20,7 @@
         "streetsidesoftware.code-spell-checker"
       ],
       "settings": {
-        "dart.sdkPath": "/usr/lib/dart-sdk",
+      "dart.sdkPath": "/opt/dart-node/dart-sdk",
         "editor.formatOnSave": true,
         "dart.lineLength": 80
       }
