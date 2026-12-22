@@ -10,7 +10,8 @@ readonly bin_dir=/usr/local/bin
 readonly dart_dir="$toolchain_dir/dart-$DART_VERSION"
 readonly node_dir="$toolchain_dir/node-$NODE_VERSION"
 readonly npm_tools_dir="$toolchain_dir/npm-$NPM_VERSION-cspell-$CSPELL_VERSION"
-readonly profile="export PATH=\"$bin_dir:\$HOME/.pub-cache/bin:\$PATH\""
+readonly profile_path=/etc/profile.d/dart-node.sh
+readonly profile="case \"\$PATH\" in \"$bin_dir:\$HOME/.pub-cache/bin:\"*) ;; *) export PATH=\"$bin_dir:\$HOME/.pub-cache/bin:\$PATH\" ;; esac"
 export PATH="$bin_dir:$HOME/.pub-cache/bin:$PATH"
 root=()
 if (( EUID != 0 )); then root=(sudo); fi
@@ -73,7 +74,24 @@ install_system() {
   cd "$scratch"
   install_dart
   install_node
-  printf '%s\n' "$profile" | "${root[@]}" tee /etc/profile.d/dart-node.sh >/dev/null
+  printf '%s\n' "$profile" | "${root[@]}" tee "$profile_path" >/dev/null
+}
+
+persist_cloud_path() {
+  local login_file="$HOME/.profile" file
+  local hook=". $profile_path"
+  for file in "$HOME/.bash_profile" "$HOME/.bash_login"; do
+    if [[ -r "$file" ]]; then
+      login_file="$file"
+      break
+    fi
+  done
+  for file in "$login_file" "$HOME/.bashrc"; do
+    if ! grep -Fqx "$hook" "$file" 2>/dev/null; then printf '\n%s\n' "$hook" >> "$file"; fi
+  done
+  if [[ -n "${CLAUDE_ENV_FILE:-}" ]] && ! grep -Fqx "$hook" "$CLAUDE_ENV_FILE" 2>/dev/null; then
+    printf '\n%s\n' "$hook" >> "$CLAUDE_ENV_FILE"
+  fi
 }
 
 case "${1:-}" in
@@ -82,7 +100,7 @@ case "${1:-}" in
   "")
     install_system
     dart pub global activate coverage "$COVERAGE_VERSION"
-    if [[ -n "${CLAUDE_ENV_FILE:-}" ]]; then printf '%s\n' "$profile" >> "$CLAUDE_ENV_FILE"; fi
+    persist_cloud_path
     ;;
   *) printf 'Unknown setup option: %s\n' "$1" >&2; exit 2 ;;
 esac
